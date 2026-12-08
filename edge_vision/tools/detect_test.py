@@ -8,7 +8,8 @@ cam = int(os.getenv("CAMERA_INDEX", 1))
 cap = cv2.VideoCapture(cam, cv2.CAP_DSHOW if sys.platform.startswith("win") else cv2.CAP_ANY)
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
-model = YOLO("models/car_v1.pt")
+MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "models", "car_v2.pt")
+model = YOLO(MODEL_PATH)
 
 while True:
     ok, frame = cap.read()
