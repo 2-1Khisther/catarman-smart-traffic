@@ -1,7 +1,7 @@
 # Squad B vision config. Values here, not in code.
 
 model:
-  weights: yolov8n.pt        # swap for the fine-tuned model after Phase 2
+  weights: models/vehicles_v4.pt   # fine-tuned: car, motorcycle, tricycle (stock: yolov8n.pt)
   imgsz: 416                 # Phase 0: 17.9 FPS at 416 on the i5-8250U (640 = 10.2 FPS)
   conf: 0.35
   tracker: bytetrack.yaml
@@ -10,8 +10,8 @@ camera:
   width: 1280
   height: 720
 
-# Model class name -> our class. Stock COCO weights have no tricycle class;
-# the fine-tuned model (Phase 2) will output "tricycle" directly.
+# Model class name -> our class. vehicles_v4 outputs car/motorcycle/tricycle directly;
+# truck/bus/bicycle only matter if you switch back to stock COCO weights (no tricycle).
 classes:
   car: car
   truck: car
