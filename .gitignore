@@ -13,3 +13,5 @@ edge_vision/crops/
 datasets/
 node_modules/
 edge_vision/rois_preview.jpg
+edge_vision/dataset_raw/
+edge_vision/dataset_prelabeled/

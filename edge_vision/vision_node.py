@@ -37,7 +37,7 @@ from dotenv import load_dotenv
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 from vision import health, logic, rois  # noqa: E402
-from vision.geometry import crossed_stop_line, point_in_polygon  # noqa: E402
+from vision.geometry import crossed_stop_line, is_real_vehicle_box, point_in_polygon  # noqa: E402
 
 load_dotenv(os.path.join(ROOT, "..", ".env"))
 load_dotenv()
@@ -290,6 +290,7 @@ def main():
                 x1, y1, x2, y2 = roiset.crop
                 res = model.track(frame[y1:y2, x1:x2], persist=True, imgsz=mcfg["imgsz"],
                                   conf=mcfg["conf"], classes=list(class_map), verbose=False,
+                                  agnostic_nms=mcfg.get("agnostic_nms", True),
                                   tracker=mcfg["tracker"])[0]
 
                 dets = []
@@ -299,6 +300,10 @@ def main():
                     for box, cls_i, conf, tid in zip(b.xyxy.tolist(), b.cls.int().tolist(),
                                                      b.conf.tolist(), ids):
                         box = [box[0] + x1, box[1] + y1, box[2] + x1, box[3] + y1]
+                        if not is_real_vehicle_box(box, (x1, y1, x2, y2), w * h,
+                                                   mcfg.get("min_box_area", 0.0018),
+                                                   2 if mcfg.get("drop_edge_boxes", True) else -1):
+                            continue
                         dets.append({"box": box, "cls": class_map[cls_i], "conf": conf, "tid": tid,
                                      "c": ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)})
 

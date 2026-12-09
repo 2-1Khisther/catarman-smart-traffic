@@ -25,6 +25,16 @@ HCFG = {"occluded_brightness_max": 25, "occluded_blur_max": 15, "degraded_blur_m
 SQUARE = [(0, 0), (10, 0), (10, 10), (0, 10)]
 
 
+def test_is_real_vehicle_box():
+    region, area = (0, 0, 1280, 720), 1280 * 720
+    assert g.is_real_vehicle_box((369, 284, 471, 336), region, area)       # toy car
+    assert g.is_real_vehicle_box((558, 16, 592, 90), region, area)         # small far car
+    assert not g.is_real_vehicle_box((744, 273, 791, 291), region, area)   # road dash
+    assert not g.is_real_vehicle_box((0, 445, 27, 478), region, area)      # laptop logo at edge
+    assert not g.is_real_vehicle_box((260, 0, 300, 90), region, area)      # building cut by top edge
+    assert g.is_real_vehicle_box((260, 0, 300, 90), region, area, edge_px=-1)  # edge check off
+
+
 def test_point_in_polygon():
     assert g.point_in_polygon((5, 5), SQUARE)
     assert not g.point_in_polygon((15, 5), SQUARE)

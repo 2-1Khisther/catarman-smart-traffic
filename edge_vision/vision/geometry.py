@@ -53,3 +53,20 @@ def polygon_centroid(poly):
     xs = [p[0] for p in poly]
     ys = [p[1] for p in poly]
     return sum(xs) / len(xs), sum(ys) / len(ys)
+
+
+def is_real_vehicle_box(box, region, frame_area, min_area=0.0018, edge_px=2):
+    """False for boxes that are almost never a toy vehicle on the road.
+
+    box / region = (x1, y1, x2, y2) in pixels; region = the part of the frame YOLO looked at.
+    - smaller than min_area (fraction of the frame): logos, road dashes, specks
+    - touching the region edge: something cut off by the picture border (building, laptop)
+    """
+    x1, y1, x2, y2 = box
+    if (x2 - x1) * (y2 - y1) < min_area * frame_area:
+        return False
+    if edge_px is not None and edge_px >= 0:
+        rx1, ry1, rx2, ry2 = region
+        if x1 <= rx1 + edge_px or y1 <= ry1 + edge_px or x2 >= rx2 - edge_px or y2 >= ry2 - edge_px:
+            return False
+    return True

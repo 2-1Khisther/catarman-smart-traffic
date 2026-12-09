@@ -1,10 +1,13 @@
 # Squad B vision config. Values here, not in code.
 
 model:
-  weights: models/vehicles_v4.pt   # fine-tuned: car, motorcycle, tricycle (stock: yolov8n.pt)
-  imgsz: 416                 # Phase 0: 17.9 FPS at 416 on the i5-8250U (640 = 10.2 FPS)
-  conf: 0.35
+  weights: models/vehicles_v5.pt   # v5 dataset (diorama photos added): 4 count errors / 45 vs v4's 12
+  imgsz: 640                 # v5 test: 640 beat 416 and 800; ~18 FPS on the i5
+  conf: 0.35                 # v5 is more confident than v4, so 0.35 drops junk without losing toys
   tracker: bytetrack.yaml
+  agnostic_nms: true         # one box per vehicle (no "car" + "tricycle" on the same toy)
+  min_box_area: 0.0018       # drop boxes smaller than this fraction of the frame (logos, road dashes)
+  drop_edge_boxes: true      # drop boxes cut off by the picture edge (buildings, laptop)
 
 camera:
   width: 1280
