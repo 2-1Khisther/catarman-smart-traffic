@@ -70,3 +70,48 @@ def is_real_vehicle_box(box, region, frame_area, min_area=0.0018, edge_px=2):
         if x1 <= rx1 + edge_px or y1 <= ry1 + edge_px or x2 >= rx2 - edge_px or y2 >= ry2 - edge_px:
             return False
     return True
+
+
+def convex_hull(points):
+    """Smallest convex polygon around the points (monotone chain), counter-clockwise."""
+    pts = sorted(set((float(x), float(y)) for x, y in points))
+    if len(pts) <= 2:
+        return pts
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    lower, upper = [], []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+    return lower[:-1] + upper[:-1]
+
+
+def distance_to_polygon_edge(pt, poly):
+    """Shortest distance from pt to the outline of poly."""
+    best = float("inf")
+    px, py = pt
+    for i in range(len(poly)):
+        (ax, ay), (bx, by) = poly[i], poly[(i + 1) % len(poly)]
+        dx, dy = bx - ax, by - ay
+        L2 = dx * dx + dy * dy
+        t = 0.0 if L2 == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / L2))
+        cx, cy = ax + t * dx, ay + t * dy
+        best = min(best, ((px - cx) ** 2 + (py - cy) ** 2) ** 0.5)
+    return best
+
+
+def on_any_polygon(pt, polys, margin=0.0):
+    """True if pt is inside any polygon, or within margin pixels of one."""
+    for poly in polys:
+        if point_in_polygon(pt, poly):
+            return True
+        if margin > 0 and distance_to_polygon_edge(pt, poly) <= margin:
+            return True
+    return False

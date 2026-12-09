@@ -206,6 +206,9 @@ def save_crop(frame, box, vcfg):
 
 
 def draw(view, roiset, dets, counts, status, fps, metrics, bus, red_map):
+    if CFG["rois"].get("show_road_outline", False):
+        for poly in roiset.road:
+            cv2.polylines(view, [np.array(poly, np.int32)], True, (90, 90, 90), 1)
     for name, a in roiset.approaches.items():
         red = red_map.get(name)
         color = (0, 0, 255) if red else (0, 200, 0) if red is False else (160, 160, 160)
@@ -304,6 +307,9 @@ def main():
                                                    mcfg.get("min_box_area", 0.0018),
                                                    2 if mcfg.get("drop_edge_boxes", True) else -1):
                             continue
+                        c = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+                        if CFG["rois"].get("road_filter", True) and                                 not roiset.on_road(c, CFG["rois"].get("road_margin", 0.02)):
+                            continue                            # off the road: building, bag, ...
                         dets.append({"box": box, "cls": class_map[cls_i], "conf": conf, "tid": tid,
                                      "c": ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)})
 

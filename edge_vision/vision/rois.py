@@ -11,7 +11,7 @@ rois.json stores points as fractions of the frame (0..1), so it works at any res
 """
 import json
 
-from .geometry import polygon_centroid, side
+from .geometry import convex_hull, on_any_polygon, polygon_centroid, side
 
 APPROACHES = ("N", "E", "S", "W")
 
@@ -46,6 +46,7 @@ class RoiSet:
             self.approaches[name] = {"queue": queue, "stopline": (p, q), "queue_side": q_side}
             all_pts += queue + [p, q]
         self.crop = self._square_crop(all_pts, crop_margin)
+        self.road = self._road_polygons()
 
     def _square_crop(self, pts, margin):
         """Square box around all marked points, so YOLO only looks at the intersection."""
@@ -56,3 +57,30 @@ class RoiSet:
         x1, y1 = max(0, int(cx - half)), max(0, int(cy - half))
         x2, y2 = min(self.width, int(cx + half)), min(self.height, int(cy + half))
         return x1, y1, x2, y2
+
+    def _road_polygons(self):
+        """Whole road area worked out from the marked lanes: each road (both lanes) + the junction.
+
+        The marked waiting lane is the right-hand half of its road, and its stop line runs from the
+        curb to the centre line (the end nearer the junction middle). Shifting the lane across by
+        (centre end - curb end) gives the other half, so no extra clicking is needed.
+        """
+        lines = [a["stopline"] for a in self.approaches.values()]
+        mx = sum(p[0] + q[0] for p, q in lines) / (2 * len(lines))
+        my = sum(p[1] + q[1] for p, q in lines) / (2 * len(lines))
+
+        def d2(pt):
+            return (pt[0] - mx) ** 2 + (pt[1] - my) ** 2
+
+        polys, junction = [], []
+        for a in self.approaches.values():
+            p, q = a["stopline"]
+            curb, centre = (p, q) if d2(p) > d2(q) else (q, p)
+            vx, vy = centre[0] - curb[0], centre[1] - curb[1]
+            polys.append(convex_hull(a["queue"] + [(x + vx, y + vy) for x, y in a["queue"]]))
+            junction += [p, q, (p[0] + vx, p[1] + vy), (q[0] + vx, q[1] + vy)]
+        return polys + [convex_hull(junction)]
+
+    def on_road(self, pt, margin=0.02):
+        """True if pt (e.g. a box centre) is on a road. margin = fraction of frame width of slack."""
+        return on_any_polygon(pt, self.road, margin * self.width)

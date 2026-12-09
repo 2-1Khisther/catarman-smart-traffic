@@ -63,6 +63,30 @@ def test_roiset_converts_and_crops():
     assert 0 <= x1 < x2 <= 1000 and 0 <= y1 < y2 <= 500
 
 
+def _plus_rois():
+    """A '+' junction, 1000x1000: roads 200 px wide, junction 400..600. Right-hand lanes marked."""
+    px = {
+        "N": {"queue": [(400, 0), (500, 0), (500, 400), (400, 400)], "stopline": [(400, 400), (500, 400)]},
+        "S": {"queue": [(500, 600), (600, 600), (600, 1000), (500, 1000)], "stopline": [(600, 600), (500, 600)]},
+        "E": {"queue": [(600, 400), (1000, 400), (1000, 500), (600, 500)], "stopline": [(600, 400), (600, 500)]},
+        "W": {"queue": [(0, 500), (400, 500), (400, 600), (0, 600)], "stopline": [(400, 600), (400, 500)]},
+    }
+    return {"approaches": {k: {kk: [[x / 1000, y / 1000] for x, y in v] for kk, v in a.items()}
+                           for k, a in px.items()}}
+
+
+def test_road_area_covers_both_lanes_and_junction_only():
+    r = rois.RoiSet(_plus_rois(), 1000, 1000)
+    assert r.on_road((450, 100), margin=0)      # north, marked (incoming) lane
+    assert r.on_road((550, 100), margin=0)      # north, other (outgoing) lane
+    assert r.on_road((500, 500), margin=0)      # middle of the junction
+    assert r.on_road((900, 550), margin=0)      # east, outgoing lane
+    assert not r.on_road((150, 150), margin=0)  # corner block (building)
+    assert not r.on_road((850, 850), margin=0)  # corner block (building)
+    assert not r.on_road((150, 150), margin=0.02)
+    assert r.on_road((390, 100), margin=0.02)   # just past the curb: kept by the margin
+
+
 # ---------------------------------------------------------------- health
 def test_health_classify_frames():
     black = np.zeros((360, 640, 3), np.uint8)

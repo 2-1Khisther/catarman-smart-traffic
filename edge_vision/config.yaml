@@ -38,6 +38,9 @@ phases:
 rois:
   file: rois.json            # made by tools/roi_tool.py
   crop_margin: 0.08          # extra border around the marked roads, as a fraction of frame width
+  road_filter: true          # ignore boxes whose centre is off the road (buildings, keyboard, bag)
+  road_margin: 0.02          # slack past the road edge, as a fraction of frame width
+  show_road_outline: false   # draw the road area on screen (detect_test --outline also shows it)
 
 mqtt:
   heartbeat_hz: 2
